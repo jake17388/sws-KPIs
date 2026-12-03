@@ -1,0 +1,23 @@
+<div class="date-label" id="date-label">Date range</div>
+<div class="day-nav" role="group" aria-labelledby="date-label">
+  <button type="button" id="previous-day" aria-label="Previous day">‹</button>
+  <button type="button" id="open-calendar" aria-haspopup="dialog"></button>
+  <button type="button" id="next-day" aria-label="Next day">›</button>
+</div>
+
+<dialog class="calendar-panel" aria-labelledby="calendar-month" aria-describedby="calendar-hint">
+  <div class="calendar-header">
+    <span id="calendar-month" aria-live="polite"></span>
+    <button type="button" id="close-calendar" aria-label="Close calendar" autofocus>✕</button>
+  </div>
+  <div class="calendar-nav">
+    <button type="button" id="previous-month" aria-label="Previous month">‹</button>
+    <button type="button" id="jump-today">Jump to today</button>
+    <button type="button" id="next-month" aria-label="Next month">›</button>
+  </div>
+  <div class="calendar-weekdays" aria-hidden="true">
+    <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+  </div>
+  <div class="calendar-grid"></div>
+  <div id="calendar-hint">Tap a day to start, tap again to set the range (tap the same day twice for a single day)</div>
+</dialog>

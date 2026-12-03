@@ -6,6 +6,7 @@ import streamlit as st
 import data
 import google_sheet
 import metrics
+from date_range import date_range
 
 st.set_page_config(page_title="Install Crew KPI Dashboard", page_icon="🛠️", layout="wide")
 
@@ -51,8 +52,7 @@ with st.sidebar:
     # Let users select every dated Install Log row, even when clocked hours are blank/zero.
     # KPI calculations below remain restricted to worked rows.
     min_d, max_d = log["date"].min().date(), log["date"].max().date()
-    picked = st.date_input("Date range", (min_d, max_d), min_value=min_d, max_value=max_d)
-    start, end = (picked if len(picked) == 2 else (picked[0], picked[0]))
+    start, end = date_range(min_d, max_d)
     crews = sorted(worked_all["crew"].unique())
     chosen = st.multiselect("Crew members", crews, default=crews)
 
