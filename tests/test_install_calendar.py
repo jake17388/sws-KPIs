@@ -47,20 +47,43 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('class="day projected"><div class="day-heading">'
                       '<time datetime="2027-01-01"', html)
         self.assertIn('<i style="background:#CCCCCC"></i>Gio</span>', html)
-        self.assertRegex(html, r'background:#CCCCCC;[^"]*" title="Gio \$400\.00"')
+        self.assertRegex(html, r'background:#CCCCCC;[^"]*"></span>'
+                               r'<span class="segment-tooltip">Gio · \$400\.00</span>')
         self.assertIn('<li><i style="background:#CCCCCC"></i>Gio<span>$400.00</span></li>', html)
         self.assertIn('aria-label="Day total $1,400.01"', html)
-        self.assertIn('class="week-total"><strong>$10,400.01</strong>', html)
+        self.assertIn('class="week-total"><strong class="week-amount">$10,400.01</strong>', html)
+        self.assertIn('class="segment-tooltip">Johnny · $4,000.01</span>', html)
         self.assertNotIn("Jake", html)
 
     def test_goal_bar_keeps_segment_widths_in_dollars_and_allows_over_goal_amounts(self):
         html = install_calendar.goal_bar(
             {"Johnny": Decimal(18_000), "Eli": Decimal(12_000), "Jerry": Decimal(-1000)},
-            Decimal(-1000), Decimal(39_000))
-        self.assertIn('left:0.0000%;width:2.5000%" title="Jerry $-1,000.00"', html)
-        self.assertIn('left:2.5000%;width:45.0000%" title="Johnny $18,000.00"', html)
-        self.assertIn('left:47.5000%;width:30.0000%" title="Eli $12,000.00"', html)
+            Decimal(24_000), (Decimal(-1000), Decimal(39_000)))
+        self.assertIn('left:0.0000%;width:2.5000%"></span>'
+                      '<span class="segment-tooltip">Jerry · $-1,000.00</span>', html)
+        self.assertIn('left:2.5000%;width:45.0000%"></span>'
+                      '<span class="segment-tooltip">Johnny · $18,000.00</span>', html)
+        self.assertIn('left:47.5000%;width:30.0000%"></span>'
+                      '<span class="segment-tooltip">Eli · $12,000.00</span>', html)
         self.assertIn('class="goal-marker" style="left:62.5000%"', html)
+
+    def test_weekly_goal_controls_both_progress_bars(self):
+        month = date(2027, 1, 1)
+        credits = {date(2026, 12, 31): {"Eli": Decimal(20_000)},
+                   month: {"Eli": Decimal(10_000), "Gio": Decimal(10_000)}}
+        original = install_calendar.calendar_html(month, month, credits)
+        self.assertIn("$24,000 daily goal", original)
+        self.assertIn("$120,000 weekly goal", original)
+        self.assertIn('aria-label="83% of daily goal"', original)
+        self.assertIn('aria-label="33% of weekly goal"', original)
+
+        revised = install_calendar.calendar_html(month, month, credits, weekly_goal=100_000)
+        self.assertIn("$20,000 daily goal", revised)
+        self.assertIn("$100,000 weekly goal", revised)
+        self.assertIn('aria-label="100% of daily goal"', revised)
+        self.assertIn('aria-label="40% of weekly goal"', revised)
+        self.assertIn('class="segment-tooltip">Eli · $30,000.00</span>', revised)
+        self.assertIn('class="segment-tooltip">Gio · $10,000.00</span>', revised)
 
     def test_service_account_requests_unformatted_values(self):
         values = [["Job number", "Daily Job Cost", "Crew member", "Date"],

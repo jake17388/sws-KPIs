@@ -66,7 +66,13 @@ with st.sidebar:
     crews = sorted(worked_all["crew"].unique())
     chosen = st.multiselect("Crew members", crews, default=crews)
 
-    st.header("Goals")
+    st.header("Dollar Goals")
+    weekly_goal = st.number_input(
+        "Weekly goal ($)", min_value=1, value=install_calendar.DEFAULT_WEEKLY_GOAL, step=1_000,
+        help="The daily dollar goal is one fifth of the weekly goal.",
+    )
+
+    st.header("Efficiency Goals")
     goal_sched = st.slider("On-schedule goal (%)", 50, 100, 90)
     goal_fleet = st.slider("Fleetio inspection goal (%)", 50, 100, 95)
     goal_eff = st.slider("Hours efficiency goal (%)", 50, 150, 100,
@@ -91,7 +97,7 @@ with tab_calendar:
     if calendar_error:
         st.warning(f"Calendar credits are unavailable. {calendar_error}")
     else:
-        install_calendar.render(credits)
+        install_calendar.render(credits, weekly_goal)
 
 if df.empty:
     for tab in (tab_cmp, tab_hours, tab_card, tab_data):

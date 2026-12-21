@@ -100,6 +100,13 @@
     font-size: 0.86rem;
 }
 
+.install-calendar .week-amount {
+    display: block;
+    min-height: 1.18rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.86rem;
+}
+
 .install-calendar .day-heading {
     display: flex;
     align-items: center;
@@ -156,14 +163,39 @@
 .install-calendar .goal-track {
     position: relative;
     display: block;
-    height: 0.55rem;
+    height: 1.1rem;
     background: color-mix(in srgb, currentColor 12%, transparent);
     border-radius: 0.12rem;
 }
 
-.install-calendar .goal-track span {
+.install-calendar .goal-segment {
     position: absolute;
     height: 100%;
+}
+
+.install-calendar .segment-tooltip {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + 0.25rem);
+    left: 0;
+    display: none;
+    padding: 0.22rem 0.45rem;
+    border-radius: 0.25rem;
+    background: #222;
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.install-calendar .goal-segment:hover + .segment-tooltip {
+    display: block;
+}
+
+.install-calendar .week-total .segment-tooltip {
+    left: auto;
+    right: 0;
 }
 
 .install-calendar .goal-track i {
