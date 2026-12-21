@@ -1,5 +1,5 @@
 """Monthly calendar of credited and projected install dollars."""
-from calendar import Calendar, SUNDAY, day_abbr
+from calendar import Calendar, SATURDAY, SUNDAY, day_abbr
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
@@ -23,6 +23,7 @@ NAMES = {name.casefold(): name for name in INSTALLERS}
 ZERO = Decimal(0)
 DEFAULT_WEEKLY_GOAL = 120_000
 DEFAULT_MONTHLY_GOAL = 500_000
+WEEKEND_BAR_COLOR = "#BFBFBF"
 CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 
 
@@ -86,15 +87,15 @@ def bar_scale(credit_sets: Iterable[dict[str, Decimal]],
 
 
 def credit_bar(installers: dict[str, Decimal], bounds: tuple[Decimal, Decimal],
-               *, goal: Decimal | None = None) -> str:
+               *, goal: Decimal | None = None, weekend: bool = False) -> str:
     """Draw dollars on the shared scale, with negative adjustments left of zero."""
     scale_min, scale_max = bounds
     scale = scale_max - scale_min
     marks = ""
     if goal is not None:
         marks = f'<i class="goal-marker" style="left:{(goal - scale_min) / scale:.4%}"></i>'
-    if scale_min < ZERO:
-        marks += f'<i class="zero-marker" style="left:{-scale_min / scale:.4%}"></i>'
+        if scale_min < ZERO:
+            marks += f'<i class="zero-marker" style="left:{-scale_min / scale:.4%}"></i>'
     start = ZERO
     segments = []
     for name, color in INSTALLERS.items():
@@ -108,7 +109,8 @@ def credit_bar(installers: dict[str, Decimal], bounds: tuple[Decimal, Decimal],
     for name, color, amount in ordered:
         left = (start - scale_min) / scale
         width = abs(amount) / scale
-        bar.append(f'<span class="goal-segment" style="background:{color};left:{left:.4%};'
+        fill = WEEKEND_BAR_COLOR if weekend else color
+        bar.append(f'<span class="goal-segment" style="background:{fill};left:{left:.4%};'
                    f'width:{width:.4%}"></span>'
                    f'<span class="segment-tooltip">{name} · ${amount:,.2f}</span>')
         start += abs(amount)
@@ -165,6 +167,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
         for day in week:
             installers = credits.get(day, {})
             day_total = sum(installers.values(), ZERO)
+            weekend = day.weekday() in (SATURDAY, SUNDAY)
             future = day > today
             projected_week |= future and any(installers.values())
             classes = " projected" if future else ""
@@ -175,16 +178,18 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
             if day.month != month.month and day.weekday() != SUNDAY:
                 date_label = f'<span class="date-month">{day:%b} </span>{date_label}'
             progress = (goal_progress(day_total, day_target, "daily")
-                        if any(installers.values()) else "")
+                        if not weekend and any(installers.values()) else "")
             projected = '<span class="projection">Projected</span>' if future else ""
             status = f'<div class="day-status">{projected}{progress}</div>' if projected or progress else ""
+            bar = credit_bar(installers, day_bounds, goal=None if weekend else day_target,
+                             weekend=weekend)
             cells.append(
                 f'<td class="day{classes}"><div class="day-heading">'
                 f'<time datetime="{day.isoformat()}"{current} '
                 f'title="{day:%B} {day.day}, {day.year}">{date_label}</time>'
                 f'<strong class="day-total" title="${day_total:,.2f}" '
                 f'aria-label="Day total ${day_total:,.2f}">${day_total:,.2f}</strong></div>'
-                f'{credit_bar(installers, day_bounds, goal=day_target)}{status}</td>'
+                f'{bar}{status}</td>'
             )
         week_total = sum(combined.values(), ZERO)
         outlook = '<span class="projection">Includes projected</span>' if projected_week else ""

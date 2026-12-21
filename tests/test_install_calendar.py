@@ -125,6 +125,27 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertEqual(original.split('<section class="month-summary"', 1)[1].split("</section>")[0],
                          weekly_edit.split('<section class="month-summary"', 1)[1].split("</section>")[0])
 
+    def test_weekend_credits_are_gray_without_a_daily_goal(self):
+        month = date(2027, 1, 1)
+        credits = {month: {"Eli": Decimal(24_000)},
+                   date(2027, 1, 2): {"Johnny": Decimal(500), "Caden": Decimal(-100)},
+                   date(2027, 1, 3): {"Gio": Decimal(200)}}
+        html = install_calendar.calendar_html(month, date(2027, 1, 3), credits)
+        friday = html.split('datetime="2027-01-01"', 1)[1].split("</td>", 1)[0]
+        self.assertIn('class="goal-marker"', friday)
+        self.assertIn('aria-label="100% of daily goal"', friday)
+
+        for day, tooltip in (("2027-01-02", "Johnny · $500.00"), ("2027-01-03", "Gio · $200.00")):
+            cell = html.split(f'datetime="{day}"', 1)[1].split("</td>", 1)[0]
+            self.assertIn('class="goal-segment" style="background:#BFBFBF;', cell)
+            self.assertIn(tooltip, cell)
+            self.assertNotIn('class="goal-marker"', cell)
+            self.assertNotIn('class="zero-marker"', cell)
+            self.assertNotIn("of daily goal", cell)
+
+        self.assertIn('class="week-amount">$24,400.00</strong>', html)
+        self.assertIn('class="month-amount">$24,600.00</strong>', html)
+
     def test_service_account_requests_unformatted_values(self):
         values = [["Job number", "Daily Job Cost", "Crew member", "Date"],
                   ["001A", 541.671875, "Jerry", 46328]]
