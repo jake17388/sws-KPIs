@@ -1,5 +1,5 @@
 """Monthly calendar of credited and projected install dollars."""
-from calendar import Calendar, SATURDAY, SUNDAY, day_abbr
+from calendar import Calendar, SATURDAY, SUNDAY, THURSDAY, day_abbr
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
@@ -61,6 +61,21 @@ def daily_credits(rows: pd.DataFrame) -> dict[date, dict[str, Decimal]]:
 def shift_month(month: date, offset: int) -> date:
     year, month_index = divmod(month.year * 12 + month.month - 1 + offset, 12)
     return date(year, month_index + 1, 1)
+
+
+def company_holiday(day: date) -> str | None:
+    if (day.month, day.day) == (1, 1):
+        return "New Year’s Day"
+    if (day.month, day.day) == (12, 25):
+        return "Christmas Day"
+    if day.month == 11:
+        earliest = date(day.year, 11, 22)
+        thanksgiving = earliest + timedelta(days=(THURSDAY - earliest.weekday()) % 7)
+        if day == thanksgiving:
+            return "Thanksgiving"
+        if day == thanksgiving + timedelta(days=1):
+            return "Black Friday"
+    return None
 
 
 def sum_credits(credit_sets: Iterable[dict[str, Decimal]]) -> dict[str, Decimal]:
@@ -165,21 +180,28 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
         for day in week:
             installers = credits.get(day, {})
             day_total = sum(installers.values(), ZERO)
-            weekend = day.weekday() in (SATURDAY, SUNDAY)
-            future = day > today
-            projected_week |= future and any(installers.values())
+            holiday = company_holiday(day)
+            has_daily_goal = not holiday and day.weekday() not in (SATURDAY, SUNDAY)
+            has_credit = any(installers.values())
+            future = day > today and (not holiday or has_credit)
+            projected_week |= future and has_credit
             classes = " projected" if future else ""
             if day.month != month.month:
                 classes += " adjacent"
+            if holiday:
+                classes += " holiday"
             current = ' aria-current="date"' if day == today else ""
             date_label = str(day.day)
             if day.month != month.month and day.weekday() != SUNDAY:
                 date_label = f'<span class="date-month">{day:%b} </span>{date_label}'
             progress = (goal_progress(day_total, day_target, "daily")
-                        if not weekend and any(installers.values()) else "")
+                        if has_daily_goal and has_credit else "")
             projected = '<span class="projection">Projected</span>' if future else ""
-            status = f'<div class="day-status">{projected}{progress}</div>' if projected or progress else ""
-            bar = credit_bar(installers, day_bounds, goal=None if weekend else day_target)
+            holiday_label = (f'<span class="holiday-name" title="Company holiday">{holiday}</span>'
+                             if holiday else "")
+            details = holiday_label + projected + progress
+            status = f'<div class="day-status">{details}</div>' if details else ""
+            bar = credit_bar(installers, day_bounds, goal=day_target if has_daily_goal else None)
             cells.append(
                 f'<td class="day{classes}"><div class="day-heading">'
                 f'<time datetime="{day.isoformat()}"{current} '

@@ -296,6 +296,15 @@
         135deg, transparent 0 8px, rgba(89, 137, 242, 0.11) 8px 10px);
 }
 
+.install-calendar .holiday {
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.install-calendar .holiday-name {
+    font-size: 0.73rem;
+    font-weight: 650;
+}
+
 .install-calendar .projection {
     display: block;
     margin-top: 0.25rem;

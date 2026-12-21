@@ -44,7 +44,7 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('<time datetime="2026-12-31" aria-current="date" '
                       'title="December 31, 2026"><span class="date-month">Dec </span>31</time>'
                       '<strong class="day-total" title="$9,000.00"', html)
-        self.assertIn('class="day projected"><div class="day-heading">'
+        self.assertIn('class="day projected holiday"><div class="day-heading">'
                       '<time datetime="2027-01-01"', html)
         self.assertIn('<i style="background:#CCCCCC"></i>Gio</span>', html)
         self.assertRegex(html, r'background:#CCCCCC;[^"]*"></span>'
@@ -68,9 +68,9 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('class="goal-marker" style="left:62.5000%"', html)
 
     def test_weekly_goal_controls_both_progress_bars(self):
-        month = date(2027, 1, 1)
-        credits = {date(2026, 12, 31): {"Eli": Decimal(20_000)},
-                   month: {"Eli": Decimal(10_000), "Gio": Decimal(10_000)}}
+        month = date(2026, 12, 1)
+        credits = {date(2026, 12, 30): {"Eli": Decimal(20_000)},
+                   date(2026, 12, 31): {"Eli": Decimal(10_000), "Gio": Decimal(10_000)}}
         original = install_calendar.calendar_html(month, month, credits)
         self.assertIn("$24,000 daily goal", original)
         self.assertIn("$120,000 weekly goal", original)
@@ -126,17 +126,17 @@ class InstallCalendarTests(unittest.TestCase):
                          weekly_edit.split('<section class="month-summary"', 1)[1].split("</section>")[0])
 
     def test_weekend_credits_keep_installer_colors_without_a_daily_goal(self):
-        month = date(2027, 1, 1)
-        credits = {month: {"Eli": Decimal(24_000)},
-                   date(2027, 1, 2): {"Johnny": Decimal(500), "Caden": Decimal(-100)},
-                   date(2027, 1, 3): {"Gio": Decimal(200)}}
-        html = install_calendar.calendar_html(month, date(2027, 1, 3), credits)
-        friday = html.split('datetime="2027-01-01"', 1)[1].split("</td>", 1)[0]
+        month = date(2026, 12, 1)
+        credits = {date(2026, 12, 11): {"Eli": Decimal(24_000)},
+                   date(2026, 12, 12): {"Johnny": Decimal(500), "Caden": Decimal(-100)},
+                   date(2026, 12, 13): {"Gio": Decimal(200)}}
+        html = install_calendar.calendar_html(month, date(2026, 12, 13), credits)
+        friday = html.split('datetime="2026-12-11"', 1)[1].split("</td>", 1)[0]
         self.assertIn('class="goal-marker"', friday)
         self.assertIn('aria-label="100% of daily goal"', friday)
 
-        for day, color, tooltip in (("2027-01-02", "#F46A21", "Johnny · $500.00"),
-                                    ("2027-01-03", "#CCCCCC", "Gio · $200.00")):
+        for day, color, tooltip in (("2026-12-12", "#F46A21", "Johnny · $500.00"),
+                                    ("2026-12-13", "#CCCCCC", "Gio · $200.00")):
             cell = html.split(f'datetime="{day}"', 1)[1].split("</td>", 1)[0]
             self.assertIn(f'class="goal-segment" style="background:{color};', cell)
             self.assertIn(tooltip, cell)
@@ -146,6 +146,26 @@ class InstallCalendarTests(unittest.TestCase):
 
         self.assertIn('class="week-amount">$24,400.00</strong>', html)
         self.assertIn('class="month-amount">$24,600.00</strong>', html)
+
+    def test_company_holidays_recur_and_have_no_daily_goal(self):
+        today = date(2026, 11, 20)
+        holidays = {
+            date(2026, 11, 26): "Thanksgiving",
+            date(2026, 11, 27): "Black Friday",
+            date(2026, 12, 25): "Christmas Day",
+            date(2027, 1, 1): "New Year’s Day",
+            date(2027, 11, 25): "Thanksgiving",
+            date(2027, 11, 26): "Black Friday",
+        }
+        for day, name in holidays.items():
+            with self.subTest(day=day):
+                html = install_calendar.calendar_html(day.replace(day=1), today, {})
+                cell = html.split(f'datetime="{day.isoformat()}"', 1)[1].split("</td>", 1)[0]
+                self.assertIn(f'title="Company holiday">{name}</span>', cell)
+                self.assertIn('aria-label="Day total $0.00"', cell)
+                self.assertNotIn("goal-marker", cell)
+                self.assertNotIn(">Projected<", cell)
+        self.assertIsNone(install_calendar.company_holiday(date(2027, 11, 27)))
 
     def test_service_account_requests_unformatted_values(self):
         values = [["Job number", "Daily Job Cost", "Crew member", "Date"],
