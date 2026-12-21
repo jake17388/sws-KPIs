@@ -16,6 +16,7 @@ INSTALLERS = {
     "Jonathan": "#5989F2",
     "Randy": "#36A765",
     "Caden": "#813927",
+    "Gio": "#CCCCCC",
 }
 NAMES = {name.casefold(): name for name in INSTALLERS}
 ZERO = Decimal(0)

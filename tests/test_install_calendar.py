@@ -35,7 +35,8 @@ class InstallCalendarTests(unittest.TestCase):
 
         credits = install_calendar.daily_credits(rows)
         self.assertEqual(sum(credits[date(2026, 12, 31)].values()), 9000)
-        self.assertEqual(credits[date(2027, 1, 1)], {"Johnny": Decimal("1000.008")})
+        self.assertEqual(credits[date(2027, 1, 1)],
+                         {"Johnny": Decimal("1000.008"), "Gio": Decimal("400")})
 
         html = install_calendar.calendar_html(date(2027, 1, 1), date(2026, 12, 31), credits)
         self.assertIn('<tr><th scope="col">Sun</th><th scope="col">Mon</th>', html)
@@ -45,8 +46,11 @@ class InstallCalendarTests(unittest.TestCase):
                       '<strong class="day-total" title="$9,000.00"', html)
         self.assertIn('class="day projected"><div class="day-heading">'
                       '<time datetime="2027-01-01"', html)
-        self.assertIn('class="week-total"><strong>$10,000.01</strong>', html)
-        self.assertNotIn("Gio", html)
+        self.assertIn('<i style="background:#CCCCCC"></i>Gio</span>', html)
+        self.assertRegex(html, r'background:#CCCCCC;[^"]*" title="Gio \$400\.00"')
+        self.assertIn('<li><i style="background:#CCCCCC"></i>Gio<span>$400.00</span></li>', html)
+        self.assertIn('aria-label="Day total $1,400.01"', html)
+        self.assertIn('class="week-total"><strong>$10,400.01</strong>', html)
         self.assertNotIn("Jake", html)
 
     def test_goal_bar_keeps_segment_widths_in_dollars_and_allows_over_goal_amounts(self):
