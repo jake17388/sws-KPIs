@@ -22,6 +22,7 @@ INSTALLERS = {
 NAMES = {name.casefold(): name for name in INSTALLERS}
 ZERO = Decimal(0)
 DEFAULT_WEEKLY_GOAL = 120_000
+DEFAULT_MONTHLY_GOAL = 500_000
 CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 
 
@@ -131,9 +132,11 @@ def goal_progress(total: Decimal, goal: Decimal, period: str) -> str:
 
 
 def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decimal]],
-                  weekly_goal: int = DEFAULT_WEEKLY_GOAL) -> str:
+                  weekly_goal: int = DEFAULT_WEEKLY_GOAL,
+                  monthly_goal: int = DEFAULT_MONTHLY_GOAL) -> str:
     week_target = Decimal(weekly_goal)
     day_target = week_target / 5
+    month_target = Decimal(monthly_goal)
     day_format = ",.0f" if day_target == day_target.to_integral_value() else ",.2f"
     legend = "".join(
         f'<span><i style="background:{color}"></i>{name}</span>'
@@ -151,6 +154,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
                   if (day.year, day.month) == (month.year, month.month)}
     month_credits = sum_credits(month_days.values())
     month_total = sum(month_credits.values(), ZERO)
+    month_bounds = bar_scale([month_credits], month_target)
     month_projected = any(day > today and any(values.values()) for day, values in month_days.items())
     month_outlook = '<span class="projection">Includes projected</span>' if month_projected else ""
 
@@ -200,7 +204,9 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
         f'<section class="month-summary" aria-label="{month:%B %Y} total">'
         f'<div class="month-heading"><span>{month:%B} total</span>'
         f'<strong class="month-amount">${month_total:,.2f}</strong></div>'
-        f'{credit_bar(month_credits, bar_scale([month_credits]))}{month_outlook}</section>'
+        f'{credit_bar(month_credits, month_bounds, goal=month_target)}'
+        f'<div class="day-status"><span class="month-goal">${month_target:,.0f} monthly goal</span>'
+        f'{month_outlook}{goal_progress(month_total, month_target, "monthly")}</div></section>'
         f'<div class="calendar-scroll" role="region" aria-label="{month:%B %Y} calendar" tabindex="0">'
         f'<table aria-label="{month:%B %Y} install credits"><thead><tr>{headers}'
         f'<th scope="col">Week Total</th></tr></thead><tbody>{"".join(weeks)}</tbody></table>'
@@ -208,7 +214,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
     )
 
 
-def render(credits: dict[date, dict[str, Decimal]], weekly_goal: int) -> None:
+def render(credits: dict[date, dict[str, Decimal]], weekly_goal: int, monthly_goal: int) -> None:
     today = datetime.now(ZoneInfo("America/Phoenix")).date()
     current_month = today.replace(day=1)
     month = st.session_state.get("install_calendar_month", current_month)
@@ -221,4 +227,4 @@ def render(credits: dict[date, dict[str, Decimal]], weekly_goal: int) -> None:
         st.button("Previous", on_click=select_month, args=(shift_month(month, -1),))
         st.button("Today", on_click=select_month, args=(current_month,))
         st.button("Next", on_click=select_month, args=(shift_month(month, 1),))
-    st.html(calendar_html(month, today, credits, weekly_goal))
+    st.html(calendar_html(month, today, credits, weekly_goal, monthly_goal))

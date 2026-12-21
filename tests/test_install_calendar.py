@@ -100,13 +100,30 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('class="segment-tooltip">Johnny · $1,100.00</span>', summary)
         self.assertIn('class="segment-tooltip">Gio · $100.00</span>', summary)
         self.assertIn("Includes projected", summary)
-        self.assertNotIn("goal-marker", summary)
+        self.assertIn("goal-marker", summary)
         self.assertIn('class="week-amount">$7,600.00</strong>', december)
 
         january = install_calendar.calendar_html(date(2027, 1, 1), today, credits)
         self.assertIn('class="month-amount">$7,000.00</strong>', january)
         empty = install_calendar.calendar_html(date(2027, 2, 1), today, credits)
         self.assertIn('class="month-amount">$0.00</strong>', empty)
+
+    def test_monthly_goal_updates_only_the_month_summary(self):
+        month = date(2026, 12, 1)
+        credits = {month: {"Gio": Decimal(400_000)}}
+
+        original = install_calendar.calendar_html(month, month, credits)
+        edited = install_calendar.calendar_html(month, month, credits, monthly_goal=400_000)
+        weekly_edit = install_calendar.calendar_html(month, month, credits, weekly_goal=100_000)
+
+        self.assertIn("$500,000 monthly goal", original)
+        self.assertIn('aria-label="80% of monthly goal"', original)
+        self.assertIn("$400,000 monthly goal", edited)
+        self.assertIn('aria-label="100% of monthly goal"', edited)
+        self.assertEqual(original.split('class="calendar-scroll"', 1)[1],
+                         edited.split('class="calendar-scroll"', 1)[1])
+        self.assertEqual(original.split('<section class="month-summary"', 1)[1].split("</section>")[0],
+                         weekly_edit.split('<section class="month-summary"', 1)[1].split("</section>")[0])
 
     def test_service_account_requests_unformatted_values(self):
         values = [["Job number", "Daily Job Cost", "Crew member", "Date"],

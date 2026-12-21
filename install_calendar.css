@@ -56,6 +56,14 @@
     font-variant-numeric: tabular-nums;
 }
 
+.install-calendar .month-goal {
+    font-size: 0.75rem;
+}
+
+.install-calendar .month-summary .day-status {
+    column-gap: 0.75rem;
+}
+
 .install-calendar .month-summary .credit-details ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

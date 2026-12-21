@@ -71,6 +71,9 @@ with st.sidebar:
         "Weekly goal ($)", min_value=1, value=install_calendar.DEFAULT_WEEKLY_GOAL, step=1_000,
         help="The daily dollar goal is one fifth of the weekly goal.",
     )
+    monthly_goal = st.number_input(
+        "Monthly Goal ($)", min_value=1, value=install_calendar.DEFAULT_MONTHLY_GOAL, step=1_000,
+    )
 
     st.header("Efficiency Goals")
     goal_sched = st.slider("On-schedule goal (%)", 50, 100, 90)
@@ -97,7 +100,7 @@ with tab_calendar:
     if calendar_error:
         st.warning(f"Calendar credits are unavailable. {calendar_error}")
     else:
-        install_calendar.render(credits, weekly_goal)
+        install_calendar.render(credits, weekly_goal, monthly_goal)
 
 if df.empty:
     for tab in (tab_cmp, tab_hours, tab_card, tab_data):
