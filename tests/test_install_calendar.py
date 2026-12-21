@@ -125,7 +125,7 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertEqual(original.split('<section class="month-summary"', 1)[1].split("</section>")[0],
                          weekly_edit.split('<section class="month-summary"', 1)[1].split("</section>")[0])
 
-    def test_weekend_credits_are_gray_without_a_daily_goal(self):
+    def test_weekend_credits_keep_installer_colors_without_a_daily_goal(self):
         month = date(2027, 1, 1)
         credits = {month: {"Eli": Decimal(24_000)},
                    date(2027, 1, 2): {"Johnny": Decimal(500), "Caden": Decimal(-100)},
@@ -135,9 +135,10 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('class="goal-marker"', friday)
         self.assertIn('aria-label="100% of daily goal"', friday)
 
-        for day, tooltip in (("2027-01-02", "Johnny · $500.00"), ("2027-01-03", "Gio · $200.00")):
+        for day, color, tooltip in (("2027-01-02", "#F46A21", "Johnny · $500.00"),
+                                    ("2027-01-03", "#CCCCCC", "Gio · $200.00")):
             cell = html.split(f'datetime="{day}"', 1)[1].split("</td>", 1)[0]
-            self.assertIn('class="goal-segment" style="background:#BFBFBF;', cell)
+            self.assertIn(f'class="goal-segment" style="background:{color};', cell)
             self.assertIn(tooltip, cell)
             self.assertNotIn('class="goal-marker"', cell)
             self.assertNotIn('class="zero-marker"', cell)

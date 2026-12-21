@@ -23,7 +23,6 @@ NAMES = {name.casefold(): name for name in INSTALLERS}
 ZERO = Decimal(0)
 DEFAULT_WEEKLY_GOAL = 120_000
 DEFAULT_MONTHLY_GOAL = 500_000
-WEEKEND_BAR_COLOR = "#BFBFBF"
 CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 
 
@@ -87,7 +86,7 @@ def bar_scale(credit_sets: Iterable[dict[str, Decimal]],
 
 
 def credit_bar(installers: dict[str, Decimal], bounds: tuple[Decimal, Decimal],
-               *, goal: Decimal | None = None, weekend: bool = False) -> str:
+               *, goal: Decimal | None = None) -> str:
     """Draw dollars on the shared scale, with negative adjustments left of zero."""
     scale_min, scale_max = bounds
     scale = scale_max - scale_min
@@ -109,8 +108,7 @@ def credit_bar(installers: dict[str, Decimal], bounds: tuple[Decimal, Decimal],
     for name, color, amount in ordered:
         left = (start - scale_min) / scale
         width = abs(amount) / scale
-        fill = WEEKEND_BAR_COLOR if weekend else color
-        bar.append(f'<span class="goal-segment" style="background:{fill};left:{left:.4%};'
+        bar.append(f'<span class="goal-segment" style="background:{color};left:{left:.4%};'
                    f'width:{width:.4%}"></span>'
                    f'<span class="segment-tooltip">{name} · ${amount:,.2f}</span>')
         start += abs(amount)
@@ -181,8 +179,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
                         if not weekend and any(installers.values()) else "")
             projected = '<span class="projection">Projected</span>' if future else ""
             status = f'<div class="day-status">{projected}{progress}</div>' if projected or progress else ""
-            bar = credit_bar(installers, day_bounds, goal=None if weekend else day_target,
-                             weekend=weekend)
+            bar = credit_bar(installers, day_bounds, goal=None if weekend else day_target)
             cells.append(
                 f'<td class="day{classes}"><div class="day-heading">'
                 f'<time datetime="{day.isoformat()}"{current} '
