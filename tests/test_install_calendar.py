@@ -40,8 +40,11 @@ class InstallCalendarTests(unittest.TestCase):
         html = install_calendar.calendar_html(date(2027, 1, 1), date(2026, 12, 31), credits)
         self.assertIn('<tr><th scope="col">Sun</th><th scope="col">Mon</th>', html)
         self.assertIn('<th scope="col">Sat</th><th scope="col">Week Total</th>', html)
-        self.assertIn('<time datetime="2026-12-31" aria-current="date">Dec 31</time>', html)
-        self.assertRegex(html, r'class="day projected">[^<]*<strong.*?datetime="2027-01-01"')
+        self.assertIn('<time datetime="2026-12-31" aria-current="date" '
+                      'title="December 31, 2026"><span class="date-month">Dec </span>31</time>'
+                      '<strong class="day-total" title="$9,000.00"', html)
+        self.assertIn('class="day projected"><div class="day-heading">'
+                      '<time datetime="2027-01-01"', html)
         self.assertIn('class="week-total"><strong>$10,000.01</strong>', html)
         self.assertNotIn("Gio", html)
         self.assertNotIn("Jake", html)

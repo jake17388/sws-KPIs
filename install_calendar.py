@@ -124,17 +124,21 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
             if day.month != month.month:
                 classes += " adjacent"
             current = ' aria-current="date"' if day == today else ""
-            date_label = f"{day:%b} {day.day}" if day.month != month.month else str(day.day)
+            date_label = str(day.day)
+            if day.month != month.month and day.weekday() != SUNDAY:
+                date_label = f'<span class="date-month">{day:%b} </span>{date_label}'
             progress = (f'<span class="goal-progress" aria-label="{day_total / DAILY_GOAL:.0%} of '
                         f'daily goal">{day_total / DAILY_GOAL:.0%}</span>'
                         if any(installers.values()) else "")
             projected = '<span class="projection">Projected</span>' if future else ""
+            status = f'<div class="day-status">{projected}{progress}</div>' if projected or progress else ""
             cells.append(
-                f'<td class="day{classes}"><strong class="day-total" '
-                f'aria-label="Day total ${day_total:,.2f}">${day_total:,.2f}</strong>'
-                f'<div class="day-heading"><time datetime="{day.isoformat()}"{current}>'
-                f'{date_label}</time>{progress}</div>'
-                f'{goal_bar(installers, scale_min, scale_max)}{projected}</td>'
+                f'<td class="day{classes}"><div class="day-heading">'
+                f'<time datetime="{day.isoformat()}"{current} '
+                f'title="{day:%B} {day.day}, {day.year}">{date_label}</time>'
+                f'<strong class="day-total" title="${day_total:,.2f}" '
+                f'aria-label="Day total ${day_total:,.2f}">${day_total:,.2f}</strong></div>'
+                f'{goal_bar(installers, scale_min, scale_max)}{status}</td>'
             )
         outlook = '<span class="projection">Includes projected</span>' if projected_week else ""
         cells.append(f'<td class="week-total"><strong>${week_total:,.2f}</strong>{outlook}</td>')

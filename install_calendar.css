@@ -34,6 +34,7 @@
 }
 
 .install-calendar .calendar-scroll {
+    container-type: inline-size;
     overflow-x: auto;
     border: 1px solid var(--calendar-border);
     border-radius: 0.55rem;
@@ -41,7 +42,7 @@
 
 .install-calendar table {
     width: 100%;
-    min-width: 48rem;
+    min-width: 51rem;
     border-collapse: collapse;
     table-layout: fixed;
     font-variant-numeric: tabular-nums;
@@ -63,13 +64,16 @@
 }
 
 .install-calendar tr > :first-child {
-    width: 4.2rem;
+    width: 5.25rem;
     padding-inline: 0.25rem;
 }
 
 .install-calendar tr > :first-child .day-total {
-    font-size: 0.68rem;
-    overflow-wrap: anywhere;
+    font-size: 0.65rem;
+}
+
+.install-calendar tr > :first-child time {
+    padding-inline: 0.16rem;
 }
 
 .install-calendar tbody tr:last-child td {
@@ -86,24 +90,26 @@
 }
 
 .install-calendar .day-total {
-    display: block;
-    margin-bottom: 0.3rem;
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+    white-space: nowrap;
     line-height: 1.2;
     font-size: 0.86rem;
-    overflow-wrap: anywhere;
 }
 
 .install-calendar .day-heading {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.12rem 0.3rem;
-    margin-bottom: 0.35rem;
+    gap: 0.19rem;
+    margin-bottom: 0.5rem;
 }
 
 .install-calendar time {
     display: inline-block;
+    flex: none;
     border: 1px solid var(--calendar-border);
     border-radius: 0.25rem;
     padding: 0.07rem 0.28rem;
@@ -119,9 +125,32 @@
     color: #fff;
 }
 
+@container (max-width: 54rem) {
+    .install-calendar .date-month {
+        display: none;
+    }
+
+    .install-calendar .day-total {
+        font-size: 0.75rem;
+    }
+}
+
 .install-calendar .goal-progress {
+    margin-left: auto;
     font-size: 0.66rem;
     white-space: nowrap;
+}
+
+.install-calendar .day-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.25rem;
+    margin-top: 0.3rem;
+}
+
+.install-calendar .day-status .projection {
+    margin-top: 0;
 }
 
 .install-calendar .goal-track {
