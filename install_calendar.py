@@ -62,22 +62,36 @@ def shift_month(month: date, offset: int) -> date:
     return date(year, month_index + 1, 1)
 
 
-def bar_scale(credit_sets: Iterable[dict[str, Decimal]], goal: Decimal) -> tuple[Decimal, Decimal]:
-    """Find the common range for the daily bars or weekly bars in the visible month."""
-    low, high = ZERO, goal
+def sum_credits(credit_sets: Iterable[dict[str, Decimal]]) -> dict[str, Decimal]:
+    """Roll up daily credits by installer."""
+    combined = defaultdict(Decimal)
+    for credits in credit_sets:
+        for name, amount in credits.items():
+            combined[name] += amount
+    return dict(combined)
+
+
+def bar_scale(credit_sets: Iterable[dict[str, Decimal]],
+              goal: Decimal | None = None) -> tuple[Decimal, Decimal]:
+    """Find the dollar range for one or more credit bars."""
+    low, high = ZERO, goal or ZERO
     for credits in credit_sets:
         low = min(low, sum((amount for amount in credits.values() if amount < ZERO), ZERO))
         high = max(high, sum((amount for amount in credits.values() if amount > ZERO), ZERO))
     # Leave space for the goal marker when it sits at the end of the range.
-    return low, high + (high - low) * Decimal("0.03")
+    if goal is not None:
+        high += (high - low) * Decimal("0.03")
+    return low, high if high > low else Decimal(1)
 
 
-def goal_bar(installers: dict[str, Decimal], goal: Decimal,
-             bounds: tuple[Decimal, Decimal]) -> str:
+def credit_bar(installers: dict[str, Decimal], bounds: tuple[Decimal, Decimal],
+               *, goal: Decimal | None = None) -> str:
     """Draw dollars on the shared scale, with negative adjustments left of zero."""
     scale_min, scale_max = bounds
     scale = scale_max - scale_min
-    marks = f'<i class="goal-marker" style="left:{(goal - scale_min) / scale:.4%}"></i>'
+    marks = ""
+    if goal is not None:
+        marks = f'<i class="goal-marker" style="left:{(goal - scale_min) / scale:.4%}"></i>'
     if scale_min < ZERO:
         marks += f'<i class="zero-marker" style="left:{-scale_min / scale:.4%}"></i>'
     start = ZERO
@@ -130,14 +144,15 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
     month_weeks = calendar.monthdatescalendar(month.year, month.month)
     day_bounds = bar_scale((credits.get(day, {}) for week in month_weeks for day in week),
                            day_target)
-    week_credits = []
-    for week in month_weeks:
-        combined = defaultdict(Decimal)
-        for day in week:
-            for name, amount in credits.get(day, {}).items():
-                combined[name] += amount
-        week_credits.append(combined)
+    week_credits = [sum_credits(credits.get(day, {}) for day in week) for week in month_weeks]
     week_bounds = bar_scale(week_credits, week_target)
+
+    month_days = {day: values for day, values in credits.items()
+                  if (day.year, day.month) == (month.year, month.month)}
+    month_credits = sum_credits(month_days.values())
+    month_total = sum(month_credits.values(), ZERO)
+    month_projected = any(day > today and any(values.values()) for day, values in month_days.items())
+    month_outlook = '<span class="projection">Includes projected</span>' if month_projected else ""
 
     weeks = []
     for week, combined in zip(month_weeks, week_credits):
@@ -165,7 +180,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
                 f'title="{day:%B} {day.day}, {day.year}">{date_label}</time>'
                 f'<strong class="day-total" title="${day_total:,.2f}" '
                 f'aria-label="Day total ${day_total:,.2f}">${day_total:,.2f}</strong></div>'
-                f'{goal_bar(installers, day_target, day_bounds)}{status}</td>'
+                f'{credit_bar(installers, day_bounds, goal=day_target)}{status}</td>'
             )
         week_total = sum(combined.values(), ZERO)
         outlook = '<span class="projection">Includes projected</span>' if projected_week else ""
@@ -173,7 +188,7 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
         status = f'<div class="day-status">{outlook}{progress}</div>' if outlook or progress else ""
         cells.append(
             f'<td class="week-total"><strong class="week-amount">${week_total:,.2f}</strong>'
-            f'{goal_bar(combined, week_target, week_bounds)}{status}</td>'
+            f'{credit_bar(combined, week_bounds, goal=week_target)}{status}</td>'
         )
         weeks.append(f'<tr>{"".join(cells)}</tr>')
 
@@ -182,6 +197,10 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
         f'<div class="legend" aria-label="Installers and goal">{legend}'
         f'<span><i class="goal-key"></i>${day_target:{day_format}} daily goal</span>'
         f'<span><i class="goal-key"></i>${week_target:,.0f} weekly goal</span></div>'
+        f'<section class="month-summary" aria-label="{month:%B %Y} total">'
+        f'<div class="month-heading"><span>{month:%B} total</span>'
+        f'<strong class="month-amount">${month_total:,.2f}</strong></div>'
+        f'{credit_bar(month_credits, bar_scale([month_credits]))}{month_outlook}</section>'
         f'<div class="calendar-scroll" role="region" aria-label="{month:%B %Y} calendar" tabindex="0">'
         f'<table aria-label="{month:%B %Y} install credits"><thead><tr>{headers}'
         f'<th scope="col">Week Total</th></tr></thead><tbody>{"".join(weeks)}</tbody></table>'

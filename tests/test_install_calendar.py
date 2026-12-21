@@ -56,9 +56,9 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertNotIn("Jake", html)
 
     def test_goal_bar_keeps_segment_widths_in_dollars_and_allows_over_goal_amounts(self):
-        html = install_calendar.goal_bar(
+        html = install_calendar.credit_bar(
             {"Johnny": Decimal(18_000), "Eli": Decimal(12_000), "Jerry": Decimal(-1000)},
-            Decimal(24_000), (Decimal(-1000), Decimal(39_000)))
+            (Decimal(-1000), Decimal(39_000)), goal=Decimal(24_000))
         self.assertIn('left:0.0000%;width:2.5000%"></span>'
                       '<span class="segment-tooltip">Jerry · $-1,000.00</span>', html)
         self.assertIn('left:2.5000%;width:45.0000%"></span>'
@@ -84,6 +84,29 @@ class InstallCalendarTests(unittest.TestCase):
         self.assertIn('aria-label="40% of weekly goal"', revised)
         self.assertIn('class="segment-tooltip">Eli · $30,000.00</span>', revised)
         self.assertIn('class="segment-tooltip">Gio · $10,000.00</span>', revised)
+
+    def test_month_total_only_counts_the_selected_month(self):
+        credits = {
+            date(2026, 11, 30): {"Johnny": Decimal(900)},
+            date(2026, 12, 1): {"Johnny": Decimal(600)},
+            date(2026, 12, 31): {"Johnny": Decimal(500), "Gio": Decimal(100)},
+            date(2027, 1, 1): {"Gio": Decimal(7_000)},
+        }
+        today = date(2026, 12, 30)
+        december = install_calendar.calendar_html(date(2026, 12, 1), today, credits)
+        summary = december.split('<section class="month-summary"', 1)[1].split("</section>", 1)[0]
+        self.assertIn('aria-label="December 2026 total"', summary)
+        self.assertIn('class="month-amount">$1,200.00</strong>', summary)
+        self.assertIn('class="segment-tooltip">Johnny · $1,100.00</span>', summary)
+        self.assertIn('class="segment-tooltip">Gio · $100.00</span>', summary)
+        self.assertIn("Includes projected", summary)
+        self.assertNotIn("goal-marker", summary)
+        self.assertIn('class="week-amount">$7,600.00</strong>', december)
+
+        january = install_calendar.calendar_html(date(2027, 1, 1), today, credits)
+        self.assertIn('class="month-amount">$7,000.00</strong>', january)
+        empty = install_calendar.calendar_html(date(2027, 2, 1), today, credits)
+        self.assertIn('class="month-amount">$0.00</strong>', empty)
 
     def test_service_account_requests_unformatted_values(self):
         values = [["Job number", "Daily Job Cost", "Crew member", "Date"],

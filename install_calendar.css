@@ -33,6 +33,35 @@
     margin-left: 0.45rem;
 }
 
+.install-calendar .month-summary {
+    margin-bottom: 0.8rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--calendar-border);
+    border-radius: 0.55rem;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.install-calendar .month-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    margin-bottom: 0.45rem;
+    font-weight: 600;
+}
+
+.install-calendar .month-amount {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.install-calendar .month-summary .credit-details ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.28rem 1rem;
+}
+
 .install-calendar .calendar-scroll {
     container-type: inline-size;
     overflow-x: auto;
