@@ -11,17 +11,26 @@
 }
 
 .install-calendar .legend span,
-.install-calendar .installer {
+.install-calendar .credit-details li {
     display: flex;
     align-items: center;
     gap: 0.3rem;
 }
 
-.install-calendar i {
+.install-calendar .legend i,
+.install-calendar .credit-details li i {
     width: 0.55rem;
     height: 0.55rem;
     border-radius: 50%;
     flex: none;
+}
+
+.install-calendar .legend .goal-key {
+    width: 2px;
+    height: 0.85rem;
+    border-radius: 0;
+    background: currentColor;
+    margin-left: 0.45rem;
 }
 
 .install-calendar .calendar-scroll {
@@ -32,7 +41,7 @@
 
 .install-calendar table {
     width: 100%;
-    min-width: 76rem;
+    min-width: 48rem;
     border-collapse: collapse;
     table-layout: fixed;
     font-variant-numeric: tabular-nums;
@@ -53,6 +62,16 @@
     width: 7.25rem;
 }
 
+.install-calendar tr > :first-child {
+    width: 4.2rem;
+    padding-inline: 0.25rem;
+}
+
+.install-calendar tr > :first-child .day-total {
+    font-size: 0.68rem;
+    overflow-wrap: anywhere;
+}
+
 .install-calendar tbody tr:last-child td {
     border-bottom: 0;
 }
@@ -63,21 +82,109 @@
 }
 
 .install-calendar .day {
-    height: 5rem;
+    height: 4.8rem;
 }
 
 .install-calendar .day-total {
     display: block;
-    margin: 0.16rem 0 0.35rem;
+    margin-bottom: 0.3rem;
+    line-height: 1.2;
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
 }
 
-.install-calendar .installer {
+.install-calendar .day-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.12rem 0.3rem;
+    margin-bottom: 0.35rem;
+}
+
+.install-calendar time {
+    display: inline-block;
+    border: 1px solid var(--calendar-border);
+    border-radius: 0.25rem;
+    padding: 0.07rem 0.28rem;
     font-size: 0.73rem;
-    line-height: 1.45;
+    font-weight: 650;
+    line-height: 1.25;
+    white-space: nowrap;
 }
 
-.install-calendar .amount {
+.install-calendar time[aria-current="date"] {
+    background: #000;
+    border-color: #000;
+    color: #fff;
+}
+
+.install-calendar .goal-progress {
+    font-size: 0.66rem;
+    white-space: nowrap;
+}
+
+.install-calendar .goal-track {
+    position: relative;
+    display: block;
+    height: 0.55rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    border-radius: 0.12rem;
+}
+
+.install-calendar .goal-track span {
+    position: absolute;
+    height: 100%;
+}
+
+.install-calendar .goal-track i {
+    position: absolute;
+    top: -0.1rem;
+    bottom: -0.1rem;
+    width: 1px;
+    background: currentColor;
+    box-shadow: 0 0 0 1px color-mix(in srgb, #fff 75%, transparent);
+    pointer-events: none;
+}
+
+.install-calendar .goal-track .goal-marker {
+    width: 2px;
+}
+
+.install-calendar .credit-details summary {
+    display: block;
+    cursor: pointer;
+    padding-block: 0.2rem;
+    margin-block: -0.2rem;
+}
+
+.install-calendar .credit-details summary:hover .goal-track,
+.install-calendar .credit-details summary:focus-visible .goal-track {
+    outline: 1px solid currentColor;
+}
+
+.install-calendar .credit-details ul {
+    margin: 0.35rem 0 0;
+    padding: 0;
+}
+
+.install-calendar .credit-details li {
+    flex-wrap: wrap;
+    font-size: 0.7rem;
+    line-height: 1.3;
+}
+
+.install-calendar .credit-details li span {
     margin-left: auto;
+    overflow-wrap: anywhere;
+}
+
+.install-calendar .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
     white-space: nowrap;
 }
 
@@ -92,18 +199,7 @@
 }
 
 .install-calendar .projection {
-    margin-left: 0.35rem;
-    font-size: 0.68rem;
-}
-
-.install-calendar .week-total .projection {
     display: block;
-    margin-left: 0;
-}
-
-.install-calendar time[aria-current="date"] {
-    font-weight: 700;
-    outline: 1px solid currentColor;
-    border-radius: 0.2rem;
-    padding: 0 0.18rem;
+    margin-top: 0.25rem;
+    font-size: 0.68rem;
 }

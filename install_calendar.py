@@ -1,5 +1,5 @@
 """Monthly calendar of credited and projected install dollars."""
-from calendar import Calendar, day_abbr
+from calendar import Calendar, SUNDAY, day_abbr
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -19,6 +19,7 @@ INSTALLERS = {
 }
 NAMES = {name.casefold(): name for name in INSTALLERS}
 ZERO = Decimal(0)
+DAILY_GOAL = Decimal(24_000)
 CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 
 
@@ -59,14 +60,57 @@ def shift_month(month: date, offset: int) -> date:
     return date(year, month_index + 1, 1)
 
 
+def goal_bar(installers: dict[str, Decimal], scale_min: Decimal, scale_max: Decimal) -> str:
+    """Draw dollars on the shared scale, with negative adjustments left of zero."""
+    scale = scale_max - scale_min
+    marks = f'<i class="goal-marker" style="left:{(DAILY_GOAL - scale_min) / scale:.4%}"></i>'
+    if scale_min < ZERO:
+        marks += f'<i class="zero-marker" style="left:{-scale_min / scale:.4%}"></i>'
+    start = ZERO
+    segments = []
+    for name, color in INSTALLERS.items():
+        amount = installers.get(name, ZERO)
+        start += min(amount, ZERO)
+        if amount:
+            segments.append((name, color, amount))
+    ordered = [segment for segment in reversed(segments) if segment[2] < ZERO]
+    ordered.extend(segment for segment in segments if segment[2] > ZERO)
+    bar = []
+    for name, color, amount in ordered:
+        left = (start - scale_min) / scale
+        width = abs(amount) / scale
+        bar.append(f'<span style="background:{color};left:{left:.4%};width:{width:.4%}" '
+                   f'title="{name} ${amount:,.2f}"></span>')
+        start += abs(amount)
+    track = f'<span class="goal-track" aria-hidden="true">{"".join(bar)}{marks}</span>'
+    if not segments:
+        return track
+
+    breakdown = "".join(
+        f'<li><i style="background:{color}"></i>{name}<span>${amount:,.2f}</span></li>'
+        for name, color, amount in segments
+    )
+    return (f'<details class="credit-details"><summary>{track}'
+            '<span class="visually-hidden">Installer credit breakdown</span></summary>'
+            f'<ul>{breakdown}</ul></details>')
+
+
 def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decimal]]) -> str:
     legend = "".join(
         f'<span><i style="background:{color}"></i>{name}</span>'
         for name, color in INSTALLERS.items()
     )
-    headers = "".join(f'<th scope="col">{day}</th>' for day in day_abbr)
+    calendar = Calendar(firstweekday=SUNDAY)
+    headers = "".join(f'<th scope="col">{day_abbr[day]}</th>' for day in calendar.iterweekdays())
+    month_weeks = calendar.monthdatescalendar(month.year, month.month)
+    visible_credits = [credits.get(day, {}).values() for week in month_weeks for day in week]
+    scale_min = min(sum((amount for amount in day if amount < ZERO), ZERO) for day in visible_credits)
+    scale_max = max(DAILY_GOAL, *(sum((amount for amount in day if amount > ZERO), ZERO)
+                                  for day in visible_credits))
+    # Leave space for the goal marker when it sits at the end of the range.
+    scale_max += (scale_max - scale_min) * Decimal("0.03")
     weeks = []
-    for week in Calendar().monthdatescalendar(month.year, month.month):
+    for week in month_weeks:
         cells = []
         week_total = ZERO
         projected_week = False
@@ -81,17 +125,16 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
                 classes += " adjacent"
             current = ' aria-current="date"' if day == today else ""
             date_label = f"{day:%b} {day.day}" if day.month != month.month else str(day.day)
-            rows = "".join(
-                f'<div class="installer"><i style="background:{color}"></i>'
-                f'<span>{name}</span><span class="amount">${installers[name]:,.2f}</span></div>'
-                for name, color in INSTALLERS.items() if installers.get(name)
-            )
+            progress = (f'<span class="goal-progress" aria-label="{day_total / DAILY_GOAL:.0%} of '
+                        f'daily goal">{day_total / DAILY_GOAL:.0%}</span>'
+                        if any(installers.values()) else "")
             projected = '<span class="projection">Projected</span>' if future else ""
             cells.append(
-                f'<td class="day{classes}"><time datetime="{day.isoformat()}"{current}>'
-                f'{date_label}</time>{projected}'
-                f'<strong class="day-total" aria-label="Day total ${day_total:,.2f}">'
-                f'${day_total:,.2f}</strong>{rows}</td>'
+                f'<td class="day{classes}"><strong class="day-total" '
+                f'aria-label="Day total ${day_total:,.2f}">${day_total:,.2f}</strong>'
+                f'<div class="day-heading"><time datetime="{day.isoformat()}"{current}>'
+                f'{date_label}</time>{progress}</div>'
+                f'{goal_bar(installers, scale_min, scale_max)}{projected}</td>'
             )
         outlook = '<span class="projection">Includes projected</span>' if projected_week else ""
         cells.append(f'<td class="week-total"><strong>${week_total:,.2f}</strong>{outlook}</td>')
@@ -99,7 +142,8 @@ def calendar_html(month: date, today: date, credits: dict[date, dict[str, Decima
 
     return (
         f'<style>{CSS}</style><div class="install-calendar">'
-        f'<div class="legend" aria-label="Installers">{legend}</div>'
+        f'<div class="legend" aria-label="Installers and goal">{legend}'
+        f'<span><i class="goal-key"></i>${DAILY_GOAL:,.0f} daily goal</span></div>'
         f'<div class="calendar-scroll" role="region" aria-label="{month:%B %Y} calendar" tabindex="0">'
         f'<table aria-label="{month:%B %Y} install credits"><thead><tr>{headers}'
         f'<th scope="col">Week Total</th></tr></thead><tbody>{"".join(weeks)}</tbody></table>'
