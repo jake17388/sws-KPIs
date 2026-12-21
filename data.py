@@ -32,6 +32,7 @@ ALIASES = {
     "date": ["Date", "Install Date"],
     "crew": ["Crew member", "Crew Member", "Installer", "Employee"],
     "job_number": ["Job number", "Job Number", "Job #", "Job"],
+    "daily_job_cost": ["Daily Job Cost"],
     "job_name": ["Job name", "Job Name", "Project name", "Project Name"],
     "truck": ["Truck", "Vehicle"],
     "crew_size": ["Crew Size", "Crew size"],

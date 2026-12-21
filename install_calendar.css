@@ -1,0 +1,109 @@
+.install-calendar {
+    --calendar-border: color-mix(in srgb, currentColor 20%, transparent);
+    font-size: 0.875rem;
+}
+
+.install-calendar .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1rem;
+    margin-bottom: 0.8rem;
+}
+
+.install-calendar .legend span,
+.install-calendar .installer {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.install-calendar i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    flex: none;
+}
+
+.install-calendar .calendar-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--calendar-border);
+    border-radius: 0.55rem;
+}
+
+.install-calendar table {
+    width: 100%;
+    min-width: 76rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
+
+.install-calendar th,
+.install-calendar td {
+    padding: 0.42rem;
+    border: 0;
+    border-right: 1px solid var(--calendar-border);
+    border-bottom: 1px solid var(--calendar-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.install-calendar tr > :last-child {
+    border-right: 0;
+    width: 7.25rem;
+}
+
+.install-calendar tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.install-calendar th,
+.install-calendar .week-total {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.install-calendar .day {
+    height: 5rem;
+}
+
+.install-calendar .day-total {
+    display: block;
+    margin: 0.16rem 0 0.35rem;
+}
+
+.install-calendar .installer {
+    font-size: 0.73rem;
+    line-height: 1.45;
+}
+
+.install-calendar .amount {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.install-calendar .adjacent {
+    color: color-mix(in srgb, currentColor 76%, transparent);
+    background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.install-calendar .projected {
+    background-image: repeating-linear-gradient(
+        135deg, transparent 0 8px, rgba(89, 137, 242, 0.11) 8px 10px);
+}
+
+.install-calendar .projection {
+    margin-left: 0.35rem;
+    font-size: 0.68rem;
+}
+
+.install-calendar .week-total .projection {
+    display: block;
+    margin-left: 0;
+}
+
+.install-calendar time[aria-current="date"] {
+    font-weight: 700;
+    outline: 1px solid currentColor;
+    border-radius: 0.2rem;
+    padding: 0 0.18rem;
+}

@@ -5,6 +5,7 @@ import streamlit as st
 
 import data
 import google_sheet
+import install_calendar
 import metrics
 from date_range import date_range
 
@@ -19,7 +20,17 @@ for name, default in [("overrides", {}), ("est_overrides", {}), ("flag_overrides
 @st.cache_data(ttl=300)
 def load_google_sheet():
     raw = google_sheet.read_install_log()
-    return data.clean(raw), google_sheet.percentage_source(raw)
+    log = data.clean(raw)
+    try:
+        credentials = dict(st.secrets["gcp_service_account"])
+    except (FileNotFoundError, KeyError):
+        credentials = None
+    try:
+        calendar_rows = google_sheet.read_calendar_rows(raw, credentials)
+        credits = install_calendar.daily_credits(calendar_rows)
+    except Exception as e:
+        return log, google_sheet.percentage_source(raw), {}, str(e)
+    return log, google_sheet.percentage_source(raw), credits, None
 
 
 def pct(v):
@@ -29,8 +40,11 @@ def pct(v):
 # ---------------- Sidebar ----------------
 with st.sidebar:
     st.header("Data")
+    if st.button("Refresh Google Sheet", width="stretch"):
+        load_google_sheet.clear()
+        st.rerun()
     try:
-        log, (percentage_header, percentage_letter) = load_google_sheet()
+        log, (percentage_header, percentage_letter), credits, calendar_error = load_google_sheet()
     except Exception as e:
         st.error(f"Could not load the Google Sheet: {e}")
         st.stop()
@@ -39,20 +53,16 @@ with st.sidebar:
                    f"(column {percentage_letter})")
     else:
         st.warning("No Day Allocation % column was found; multi-job days will start evenly split.")
-    if st.button("Refresh Google Sheet", width="stretch"):
-        load_google_sheet.clear()
-        st.rerun()
-
     worked_all = log[log["worked"]]
-    if worked_all.empty:
-        st.error("No rows with clocked hours were found.")
-        st.stop()
 
     st.header("Filters")
     # Let users select every dated Install Log row, even when clocked hours are blank/zero.
     # KPI calculations below remain restricted to worked rows.
-    min_d, max_d = log["date"].min().date(), log["date"].max().date()
-    start, end = date_range(min_d, max_d)
+    if log.empty:
+        start = end = None
+    else:
+        min_d, max_d = log["date"].min().date(), log["date"].max().date()
+        start, end = date_range(min_d, max_d)
     crews = sorted(worked_all["crew"].unique())
     chosen = st.multiselect("Crew members", crews, default=crews)
 
@@ -67,39 +77,46 @@ with st.sidebar:
 # ---------------- Data prep ----------------
 log = data.apply_edits(log, st.session_state.overrides, st.session_state.est_overrides,
                       st.session_state.flag_overrides, st.session_state.notes_overrides)
-mask = (log["worked"] & log["crew"].isin(chosen)
-        & log["date"].between(pd.Timestamp(start), pd.Timestamp(end)))
-df = log[mask]
+df = log
+if start is not None:
+    mask = (log["worked"] & log["crew"].isin(chosen)
+            & log["date"].between(pd.Timestamp(start), pd.Timestamp(end)))
+    df = log[mask]
 
 st.title("🛠️ Install Crew KPI Dashboard")
-st.caption(f"{start:%b %d, %Y} to {end:%b %d, %Y} · {len(chosen)} crew members · "
-           f"{df['job_number'].nunique()} jobs · {len(df)} assignments")
+tab_calendar, tab_cmp, tab_hours, tab_card, tab_data = st.tabs(
+    ["Install Calendar", "📊 Crew Comparison", "⏱️ Hours & Estimates", "👤 Crew Scorecard", "🗂️ Data"])
+
+with tab_calendar:
+    if calendar_error:
+        st.warning(f"Calendar credits are unavailable. {calendar_error}")
+    else:
+        install_calendar.render(credits)
 
 if df.empty:
-    st.warning("No worked assignments match these filters.")
+    for tab in (tab_cmp, tab_hours, tab_card, tab_data):
+        tab.warning("No worked assignments match these filters.")
     st.stop()
 
 team = metrics.summarize(df).iloc[0]
 by_crew = metrics.summarize(df, by="crew")
 
-# ---------------- KPI cards ----------------
-c = st.columns(6)
-c[0].metric("On-Schedule", pct(team.on_schedule_pct),
-            None if pd.isna(team.on_schedule_pct) else f"{team.on_schedule_pct - goal_sched:+.1f} vs goal")
-c[1].metric("Fleetio Inspections", pct(team.fleetio_pct),
-            None if pd.isna(team.fleetio_pct) else f"{team.fleetio_pct - goal_fleet:+.1f} vs goal")
-c[2].metric("Job Delays", int(team.job_delays), delta_color="off")
-c[3].metric("Late Departures", int(team.late_departures),
-            f"{int(team.late_departures - goal_late):+d} vs limit", delta_color="inverse")
-c[4].metric("Go Backs / Remakes", int(team.callbacks), delta_color="off")
-c[5].metric("Clocked Hours", f"{team.clocked_hours:,.0f}",
-            f"{int(team.days)} crew-days", delta_color="off")
-
-tab_cmp, tab_hours, tab_card, tab_data = st.tabs(
-    ["📊 Crew Comparison", "⏱️ Hours & Estimates", "👤 Crew Scorecard", "🗂️ Data"])
-
 # ---------------- Crew comparison ----------------
 with tab_cmp:
+    st.caption(f"{start:%b %d, %Y} to {end:%b %d, %Y} · {len(chosen)} crew members · "
+               f"{df['job_number'].nunique()} jobs · {len(df)} assignments")
+    c = st.columns(6)
+    c[0].metric("On-Schedule", pct(team.on_schedule_pct),
+                None if pd.isna(team.on_schedule_pct) else f"{team.on_schedule_pct - goal_sched:+.1f} vs goal")
+    c[1].metric("Fleetio Inspections", pct(team.fleetio_pct),
+                None if pd.isna(team.fleetio_pct) else f"{team.fleetio_pct - goal_fleet:+.1f} vs goal")
+    c[2].metric("Job Delays", int(team.job_delays), delta_color="off")
+    c[3].metric("Late Departures", int(team.late_departures),
+                f"{int(team.late_departures - goal_late):+d} vs limit", delta_color="inverse")
+    c[4].metric("Go Backs / Remakes", int(team.callbacks), delta_color="off")
+    c[5].metric("Clocked Hours", f"{team.clocked_hours:,.0f}",
+                f"{int(team.days)} crew-days", delta_color="off")
+
     goals = {"on_schedule_pct": goal_sched, "fleetio_pct": goal_fleet,
              "efficiency_pct": goal_eff, "late_departures": goal_late}
     kpi = st.selectbox("KPI", list(metrics.KPI_LABELS),
