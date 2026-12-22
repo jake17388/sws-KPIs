@@ -8,6 +8,7 @@ import google_sheet
 import install_calendar
 import metrics
 from date_range import date_range
+from dollar_goal import dollar_goal
 
 st.set_page_config(page_title="Install Crew KPI Dashboard", page_icon="🛠️", layout="wide")
 
@@ -67,12 +68,12 @@ with st.sidebar:
     chosen = st.multiselect("Crew members", crews, default=crews)
 
     st.header("Dollar Goals")
-    weekly_goal = st.number_input(
-        "Weekly goal ($)", min_value=1, value=install_calendar.DEFAULT_WEEKLY_GOAL, step=1_000,
+    weekly_goal = dollar_goal(
+        "Weekly goal ($)", install_calendar.DEFAULT_WEEKLY_GOAL, key="weekly_dollar_goal",
         help="The daily dollar goal is one fifth of the weekly goal.",
     )
-    monthly_goal = st.number_input(
-        "Monthly Goal ($)", min_value=1, value=install_calendar.DEFAULT_MONTHLY_GOAL, step=1_000,
+    monthly_goal = dollar_goal(
+        "Monthly Goal ($)", install_calendar.DEFAULT_MONTHLY_GOAL, key="monthly_dollar_goal",
     )
 
     st.header("Efficiency Goals")
