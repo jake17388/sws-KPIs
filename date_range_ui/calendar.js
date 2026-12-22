@@ -32,14 +32,13 @@ export default function ({ parentElement, data, setStateValue }) {
   let visibleMonth = firstOfMonth(localDate(start));
   let firstPick = null;
 
-  function formatRange(from, to) {
-    const label = shortDate.formatRange(localDate(from), localDate(to));
-    return from === to && from === isoDate(new Date()) ? "Today" : label;
-  }
-
   function showRange(from, to) {
-    open.textContent = formatRange(from, to);
-    open.setAttribute("aria-label", "Date range: " + open.textContent);
+    const fromLabel = from === to && from === isoDate(new Date())
+      ? "Today"
+      : shortDate.format(localDate(from));
+    const label = from === to ? fromLabel : `${fromLabel} –\n${shortDate.format(localDate(to))}`;
+    open.textContent = label;
+    open.setAttribute("aria-label", "Date range: " + label.replace("\n", " "));
     previousDay.disabled = from <= minDate;
     nextDay.disabled = from >= maxDate;
   }

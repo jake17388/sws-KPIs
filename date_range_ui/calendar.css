@@ -33,7 +33,14 @@ button:disabled { cursor: default; }
 }
 .day-nav button:hover:not(:disabled) { border-color: #bbb; background: #f0f0f0; }
 .day-nav button:disabled { opacity: 0.45; }
-.day-nav #open-calendar { flex: 1; min-width: 0; color: #1a1a1a; font-size: 11px; font-weight: 600; }
+.day-nav #open-calendar {
+  flex: 1;
+  min-width: 0;
+  color: #1a1a1a;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: pre;
+}
 
 .calendar-panel {
   box-sizing: border-box;
